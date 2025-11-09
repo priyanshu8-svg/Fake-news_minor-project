@@ -1,0 +1,32 @@
+# FastAPI and server
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+python-multipart==0.0.6
+
+# Machine Learning and NLP
+torch>=2.0.0
+transformers>=4.35.0
+numpy>=1.24.0
+pillow>=10.0.0
+
+# Computer Vision
+opencv-python>=4.8.0
+opencv-contrib-python>=4.8.0
+
+# CLIP for image-text consistency (OPTIONAL - requires Git)
+# Install separately if you have Git: pip install git+https://github.com/openai/CLIP.git
+# OR download manually from: https://github.com/openai/CLIP/archive/refs/heads/main.zip
+# The API works without CLIP but will use a fallback method
+
+# DeepFace for face analysis
+deepface>=0.0.79
+
+# XAI (Explainable AI)
+lime>=0.2.0.1
+shap>=0.43.0
+
+# HTTP requests
+requests>=2.31.0
+
+# Utilities
+pydantic>=2.0.0
