@@ -134,6 +134,22 @@ const ResultsDisplay = ({ results }) => {
                     </div>
                   </div>
                 </div>
+                {results.text_detection.signals && results.text_detection.signals.length > 0 && (
+                  <div className="mt-3">
+                    <div className="text-xs font-semibold text-gray-700 mb-1">Signals considered</div>
+                    <ul className="space-y-1 text-xs text-gray-600 max-h-28 overflow-auto">
+                      {results.text_detection.signals.map((signal, idx) => (
+                        <li key={`${signal.label}-${idx}`} className="flex items-start space-x-2">
+                          <span className="mt-1 h-1.5 w-1.5 rounded-full bg-blue-500" />
+                          <span>
+                            <span className="font-semibold">{signal.label}</span>
+                            {signal.detail ? ` — ${signal.detail}` : ''}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
             </motion.div>
           )}

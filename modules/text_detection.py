@@ -132,17 +132,24 @@ class TextFakeNewsDetector:
         # Simple heuristic: if confidence is very high in either direction,
         # it might be suspicious (too certain = potentially fake)
         fake_score = 1 - confidence if confidence > 0.8 else 0.5
+
+        # Blend in heuristic risk analysis for extra robustness
+        heuristic = self._fallback_detection(headline, body_text, return_signals=True)
+        blended_fake_score = min(0.95, fake_score * 0.6 + heuristic["fake_score"] * 0.4)
+        blended_confidence = max(confidence, heuristic["confidence"])
         
         # Get important tokens (attention-based)
         important_tokens = self._get_important_tokens(full_text, inputs)
         
         return {
-            "prediction": "Fake" if fake_score > 0.6 else "Real",
-            "confidence": max(confidence, 1 - confidence),
-            "fake_score": fake_score,
-            "real_score": 1 - fake_score,
+            "prediction": "Fake" if blended_fake_score > 0.6 else "Real",
+            "confidence": max(blended_confidence, 1 - blended_confidence),
+            "fake_score": blended_fake_score,
+            "real_score": 1 - blended_fake_score,
             "important_tokens": important_tokens[:10],  # Top 10 important tokens
-            "model_used": self.model_name
+            "model_used": self.model_name,
+            "signals": heuristic.get("signals", []),
+            "feature_scores": heuristic.get("feature_scores", {}),
         }
     
     def _get_important_tokens(self, text: str, inputs: Dict) -> list:
@@ -176,10 +183,14 @@ class TextFakeNewsDetector:
             logger.warning(f"Could not extract important tokens: {e}")
             return []
     
-    def _fallback_detection(self, headline: str, body_text: str) -> Dict:
-        """Enhanced fallback detection using improved heuristics"""
-        text = f"{headline} {body_text}".lower()
-        
+    def _fallback_detection(self, headline: str, body_text: str, return_signals: bool = False) -> Dict:
+        """Enhanced fallback detection using improved heuristics and transparency"""
+        text = f"{headline} {body_text}"
+        lower_text = text.lower()
+        words = lower_text.split()
+        total_words = max(1, len(words))
+        signals = []
+
         # Enhanced fake news indicators
         fake_indicators = [
             # Clickbait phrases
@@ -204,30 +215,83 @@ class TextFakeNewsDetector:
             "scientists found", "experts say", "official statement",
             "peer-reviewed", "journal", "university", "institution"
         ]
-        
-        fake_count = sum(1 for indicator in fake_indicators if indicator in text)
-        real_count = sum(1 for indicator in real_indicators if indicator in text)
-        
-        # Calculate scores
-        total_indicators = len(fake_indicators) + len(real_indicators)
+
+        def add_signal(label: str, impact: float, detail: str):
+            signals.append({
+                "label": label,
+                "impact": round(impact, 3),
+                "detail": detail
+            })
+            return impact
+
+        fake_count = sum(1 for indicator in fake_indicators if indicator in lower_text)
+        real_count = sum(1 for indicator in real_indicators if indicator in lower_text)
+
+        # Base score from indicator ratios
         fake_ratio = fake_count / max(len(fake_indicators), 1)
         real_ratio = real_count / max(len(real_indicators), 1)
-        
-        # Normalize and combine
-        fake_score = min(fake_ratio * 0.7 + (1 - real_ratio) * 0.3, 0.9)
-        
-        # Check for excessive punctuation (common in fake news)
-        exclamation_count = text.count('!')
-        question_count = text.count('?')
-        if exclamation_count > len(text.split()) * 0.1:  # More than 10% exclamation
-            fake_score = min(fake_score + 0.2, 0.9)
-        
-        return {
+        fake_score = min(fake_ratio * 0.6 + (1 - real_ratio) * 0.25, 0.9)
+
+        if fake_count:
+            add_signal("Clickbait / sensational language", fake_ratio * 0.25, f"{fake_count} high-risk phrases detected")
+        if real_count:
+            add_signal("Citations and evidence", -real_ratio * 0.2, "Contains research/attribution language")
+
+        # Headline/body consistency via Jaccard similarity
+        headline_tokens = set(headline.lower().split())
+        body_tokens = set(body_text.lower().split())
+        overlap = len(headline_tokens & body_tokens) / max(1, len(headline_tokens | body_tokens))
+        if overlap < 0.25:
+            fake_score += add_signal("Headline/body mismatch", 0.15, "Low topical overlap between headline and body")
+        elif overlap < 0.4:
+            fake_score += add_signal("Possible mismatch", 0.05, "Moderate overlap between headline and body")
+        else:
+            add_signal("Consistent headline/body", -0.05, "Headline matches article body well")
+
+        # Excessive punctuation or all-caps words
+        exclamation_count = text.count("!")
+        question_count = text.count("?")
+        all_caps_words = [w for w in text.split() if len(w) > 3 and w.isupper()]
+        if exclamation_count > total_words * 0.1:
+            fake_score += add_signal("Excessive exclamation", 0.1, "High number of exclamation marks")
+        if question_count > total_words * 0.1:
+            fake_score += add_signal("Sensational questioning", 0.05, "Many rhetorical questions present")
+        if len(all_caps_words) > 2:
+            fake_score += add_signal("All-caps emphasis", 0.08, f"{len(all_caps_words)} shouted words found")
+
+        # Hedge words vs certainty balance
+        hedge_words = {"maybe", "might", "could", "unconfirmed", "reportedly"}
+        certainty_words = {"definitely", "proven", "undeniable", "confirmed"}
+        hedge_ratio = sum(1 for w in words if w in hedge_words) / total_words
+        certainty_ratio = sum(1 for w in words if w in certainty_words) / total_words
+        if certainty_ratio > 0.02 and hedge_ratio < 0.005:
+            fake_score += add_signal("Overconfident claims", 0.08, "Strong certainty language without hedging")
+
+        # Link density as proxy for citations
+        url_like = sum(1 for w in words if "http" in w or "www." in w)
+        if url_like == 0 and real_count == 0 and len(body_tokens) > 80:
+            fake_score += add_signal("No citations", 0.06, "Long article without external references")
+
+        # Clamp and normalize
+        fake_score = max(0.0, min(fake_score, 0.95))
+        confidence = min(1.0, abs(fake_score - 0.5) * 2 + len(signals) * 0.02)
+
+        result = {
             "prediction": "Fake" if fake_score > 0.5 else "Real",
-            "confidence": abs(fake_score - 0.5) * 2,  # Convert to 0-1 confidence
+            "confidence": confidence,
             "fake_score": fake_score,
             "real_score": 1 - fake_score,
             "important_tokens": [],
-            "model_used": "enhanced_heuristic_fallback"
+            "model_used": "enhanced_heuristic_fallback",
+            "signals": signals if return_signals else [],
+            "feature_scores": {
+                "headline_body_overlap": overlap,
+                "clickbait_ratio": fake_ratio,
+                "evidence_ratio": real_ratio,
+                "capitalized_words": len(all_caps_words),
+                "exclamation_marks": exclamation_count,
+            },
         }
+
+        return result
 

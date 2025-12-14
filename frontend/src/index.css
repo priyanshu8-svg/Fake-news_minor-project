@@ -40,6 +40,7 @@
 
 ::-webkit-scrollbar-track {
   @apply bg-gray-100 dark:bg-gray-800;
+  
 }
 
 ::-webkit-scrollbar-thumb {

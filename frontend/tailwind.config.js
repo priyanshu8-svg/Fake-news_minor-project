@@ -19,7 +19,7 @@ module.exports = {
           900: '#1e3a8a',
         },
         purple: {
-          400: '#a78bfa',
+          400: '#f472b6',
           500: '#8b5cf6',
           600: '#7c3aed',
         },

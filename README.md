@@ -38,6 +38,16 @@ The API will be available at:
 - **Interactive Docs:** http://127.0.0.1:8000/docs
 - **Alternative Docs:** http://127.0.0.1:8000/redoc
 
+## Authentication
+
+Detection endpoints are now protected. Obtain a bearer token via:
+```bash
+curl -X POST http://127.0.0.1:8000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email": "demo@fakenews.ai", "password": "secure123"}'
+```
+Use the returned token in the `Authorization: Bearer <token>` header for `/api/detect/*` requests. The React frontend handles this automatically after you log in with the same demo credentials.
+
 ## API Endpoints
 
 ### 1. Root Endpoint

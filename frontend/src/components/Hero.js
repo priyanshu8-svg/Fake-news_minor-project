@@ -1,5 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
+import { Link } from 'react-router-dom';
 import { Shield, Zap, Brain, TrendingUp } from 'lucide-react';
 
 const Hero = () => {
@@ -71,8 +72,7 @@ const Hero = () => {
             transition={{ duration: 0.8, delay: 0.6 }}
             className="flex flex-col sm:flex-row gap-4 justify-center"
           >
-            <motion.a
-              href="#input-section"
+          <motion.div
               whileHover={{ 
                 scale: 1.1,
                 boxShadow: "0 20px 40px rgba(251, 191, 36, 0.4)",
@@ -81,22 +81,21 @@ const Hero = () => {
               whileTap={{ scale: 0.95 }}
               className="relative bg-gradient-to-r from-yellow-400 via-orange-400 to-pink-500 text-white px-8 py-4 rounded-xl font-bold text-lg shadow-2xl overflow-hidden group"
             >
-              <span className="relative z-10 flex items-center space-x-2">
-                <span>Start Detection</span>
-                <motion.span
-                  animate={{ x: [0, 5, 0] }}
-                  transition={{ duration: 1.5, repeat: Infinity }}
-                >
-                  →
-                </motion.span>
-              </span>
+            <Link to="/detect" className="relative z-10 flex items-center space-x-2">
+              <span>Start Detection</span>
+              <motion.span
+                animate={{ x: [0, 5, 0] }}
+                transition={{ duration: 1.5, repeat: Infinity }}
+              >
+                →
+              </motion.span>
+            </Link>
               <motion.div
                 className="absolute inset-0 bg-gradient-to-r from-pink-500 via-orange-400 to-yellow-400 opacity-0 group-hover:opacity-100"
                 transition={{ duration: 0.3 }}
               />
-            </motion.a>
-            <motion.a
-              href="#how-it-works"
+          </motion.div>
+          <motion.div
               whileHover={{ 
                 scale: 1.1,
                 boxShadow: "0 20px 40px rgba(139, 92, 246, 0.4)",
@@ -105,12 +104,12 @@ const Hero = () => {
               whileTap={{ scale: 0.95 }}
               className="relative bg-gradient-to-r from-purple-500 via-pink-500 to-cyan-500 text-white px-8 py-4 rounded-xl font-bold text-lg shadow-2xl overflow-hidden group border-2 border-white/30"
             >
-              <span className="relative z-10">Learn More</span>
+            <Link to="/about" className="relative z-10">Learn More</Link>
               <motion.div
                 className="absolute inset-0 bg-gradient-to-r from-cyan-500 via-pink-500 to-purple-500 opacity-0 group-hover:opacity-100"
                 transition={{ duration: 0.3 }}
               />
-            </motion.a>
+          </motion.div>
           </motion.div>
         </div>
       </div>

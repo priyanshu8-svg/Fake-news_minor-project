@@ -1,14 +1,16 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Menu, X, Shield } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const location = useLocation();
 
   const navItems = [
-    { name: 'Home', href: '#home' },
-    { name: 'How It Works', href: '#how-it-works' },
-    { name: 'About', href: '#about' },
+    { name: 'Home', href: '/' },
+    { name: 'Detect', href: '/detect' },
+    { name: 'About', href: '/about' },
   ];
 
   return (
@@ -36,11 +38,10 @@ const Navbar = () => {
           </motion.div>
 
           {/* Desktop Menu */}
-          <div className="hidden md:flex space-x-8">
+          <div className="hidden md:flex items-center space-x-6">
             {navItems.map((item) => (
-              <motion.a
+              <motion.div
                 key={item.name}
-                href={item.href}
                 whileHover={{ 
                   scale: 1.15,
                   color: "#8b5cf6",
@@ -49,13 +50,21 @@ const Navbar = () => {
                 whileTap={{ scale: 0.9 }}
                 className="text-gray-700 font-semibold transition-all relative group"
               >
-                {item.name}
-                <motion.span
-                  className="absolute bottom-0 left-0 w-0 h-0.5 bg-gradient-to-r from-purple-500 to-pink-500 group-hover:w-full"
-                  transition={{ duration: 0.3 }}
-                />
-              </motion.a>
+                <Link to={item.href} className="flex items-center">
+                  <span className={location.pathname === item.href ? 'text-purple-600' : ''}>{item.name}</span>
+                  <motion.span
+                    className="absolute bottom-0 left-0 w-0 h-0.5 bg-gradient-to-r from-purple-500 to-pink-500 group-hover:w-full"
+                    transition={{ duration: 0.3 }}
+                  />
+                </Link>
+              </motion.div>
             ))}
+            <Link
+              to="/detect"
+              className="px-4 py-2 rounded-lg font-semibold bg-gradient-to-r from-purple-600 to-pink-500 text-white shadow-lg hover:shadow-xl transition-all"
+            >
+              Detect News
+            </Link>
           </div>
 
           {/* Mobile Menu Button */}
@@ -80,16 +89,24 @@ const Navbar = () => {
           >
             <div className="px-4 py-4 space-y-3">
               {navItems.map((item) => (
-                <motion.a
+                <motion.div
                   key={item.name}
-                  href={item.href}
                   whileTap={{ scale: 0.95 }}
                   onClick={() => setIsOpen(false)}
                   className="block text-gray-700 hover:text-primary-600 font-medium py-2"
                 >
-                  {item.name}
-                </motion.a>
+                  <Link to={item.href}>{item.name}</Link>
+                </motion.div>
               ))}
+              <div className="pt-2">
+                <Link
+                  to="/detect"
+                  className="block w-full bg-gradient-to-r from-purple-600 to-pink-500 text-white text-center px-4 py-2 rounded-lg font-semibold"
+                  onClick={() => setIsOpen(false)}
+                >
+                  Detect News
+                </Link>
+              </div>
             </div>
           </motion.div>
         )}
